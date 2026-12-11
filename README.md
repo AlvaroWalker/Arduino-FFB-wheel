@@ -21,6 +21,10 @@ Firmware features:
 - all firmware settings are stored in EEPROM (and automatically loaded at each Arduino powerup)
 - original wheel control user interface **[Arduino FFB gui](https://github.com/ranenbg/Arduino-FFB-gui)** for an easy configuration and monitoring of all inputs/outputs 
 
+## System documentation
+
+Full build + system reference lives in **[BUILDING.md](BUILDING.md)**: architecture (game HID ↔ ATmega32U4 ↔ motor/pedals/buttons, USB CDC configuration channel), the complete RS232 command protocol summary (`U` readout field order, all `G/O/F*/E/W/A/C/Z/R/P/H*/Y*` commands and ranges), how to choose a firmware variant letter combination for your hardware, EEPROM persistence rules, and troubleshooting (including the three pre-existing flash-overflow variants). Deep-dive originals remain in **[docs](https://github.com/ranenbg/Arduino-FFB-wheel/tree/master/brWheel_my/docs)** (`RS232 commands info.txt`, `firmware_info.txt`, changelogs).
+
 Detailed documentation and more information about the firmware can be found in txt files inside **[docs](https://github.com/ranenbg/Arduino-FFB-wheel/tree/master/brWheel_my/docs)** folder. Compiled firmware in HEX format for Arduino Leonardo and Micro can be found in **[leonardo hex](https://github.com/ranenbg/Arduino-FFB-wheel/tree/master/brWheel_my/leonardo%20hex)**, while firmware for Arduino ProMicro (with replacement pinouts) is located in **[promicro hex](https://github.com/ranenbg/Arduino-FFB-wheel/tree/master/brWheel_my/promicro%20hex)** folder. All necessary wiring diagrams are in **[wirings](https://github.com/ranenbg/Arduino-FFB-wheel/tree/master/brWheel_my/wirings)** folder.
 
 # Firmware pinouts and wiring diagrams
