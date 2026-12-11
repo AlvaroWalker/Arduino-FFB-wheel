@@ -6,18 +6,24 @@ on:
     paths:
       - "brWheel_my/**"
       - "arduino-1.8.5/**"
+      - "tools/**"
       - ".github/workflows/build-hex.yml"
-      - ".github/scripts/build_hex.py"
+      - ".github/versions-to-build.txt"
   pull_request:
     paths:
       - "brWheel_my/**"
       - "arduino-1.8.5/**"
+      - "tools/**"
       - ".github/workflows/build-hex.yml"
-      - ".github/scripts/build_hex.py"
+      - ".github/versions-to-build.txt"
 
 jobs:
   build-hex:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
     env:
       ZIP_PATH: build.zip
 
@@ -25,67 +31,38 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Arduino CLI
-        uses: arduino/setup-arduino-cli@v1
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-      - name: Install Arduino AVR core
-        run: |
-          arduino-cli core update-index
-          arduino-cli core install arduino:avr@1.6.21
-
-      - name: Apply modified Arduino core
-        shell: pwsh
-        run: |
-          $coreDir = Join-Path $env:LOCALAPPDATA "Arduino15\packages\arduino\hardware\avr\1.6.21\cores"
-          Rename-Item -Path (Join-Path $coreDir "arduino") -NewName "arduino_org"
-          Copy-Item -Path "arduino-1.8.5\hardware\arduino\cores\arduino" -Destination (Join-Path $coreDir "arduino") -Recurse
-          Copy-Item -Path (Join-Path $coreDir "arduino_org\IPAddress.cpp") -Destination (Join-Path $coreDir "arduino") -Force
-          Copy-Item -Path (Join-Path $coreDir "arduino_org\IPAddress.h") -Destination (Join-Path $coreDir "arduino") -Force
-          Copy-Item -Path (Join-Path $coreDir "arduino_org\new.cpp") -Destination (Join-Path $coreDir "arduino") -Force
-          Copy-Item -Path (Join-Path $coreDir "arduino_org\new.h") -Destination (Join-Path $coreDir "arduino") -Force
-
-      - name: Install custom libraries
-        shell: pwsh
-        run: |
-          $libDir = Join-Path $env:USERPROFILE "Arduino\libraries"
-          New-Item -ItemType Directory -Force -Path $libDir | Out-Null
-          Copy-Item -Path "arduino-1.8.5\libraries\*" -Destination $libDir -Recurse -Force
-          "ARDUINO_LIB_DIR=$libDir" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-      - name: Load versions to build
-        shell: pwsh
-        run: |
-          $versionsFile = ".github/versions-to-build.txt"
-          if (-not (Test-Path $versionsFile)) {
-            throw "Missing $versionsFile; expected at least one version like v250."
-          }
-          $versionsValue = (Get-Content $versionsFile |
-            ForEach-Object { $_.Trim() } |
-            Where-Object { $_ -and -not $_.StartsWith("#") }) -join " "
-          if (-not $versionsValue) {
-            throw "No versions found in $versionsFile."
-          }
-          "VERSIONS=$versionsValue" | Out-File -FilePath $env:GITHUB_ENV -Append
-
+      # Downloads pinned arduino-cli + arduino:avr@1.6.21 into ./.tools,
+      # applies the vendored legacy core overlay there (no system-wide
+      # Arduino15 mutation, no manual core rename/copy steps), then builds
+      # every Leonardo + ProMicro variant listed for the versions in
+      # .github/versions-to-build.txt using -D/-U flags (Config.h is not
+      # rewritten). Same command runs locally: python tools/build.py all --promicro
       - name: Build variants
-        shell: pwsh
-        run: |
-          python .github\scripts\build_hex.py
+        run: python tools/build.py all --promicro --zip build.zip
 
       - name: Upload build zip
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-hex-zip
+          name: build-hex-${{ matrix.os }}
           path: ${{ env.ZIP_PATH }}
 
+      # Persist rebuilt HEX files (Windows leg only, to avoid matrix races).
       - name: Commit rebuilt HEX files
-        if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: always() && matrix.os == 'windows-latest' && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          $versions = $env:VERSIONS -split '[,\s]+' | Where-Object { $_ -ne '' }
+          $versions = (Get-Content ".github/versions-to-build.txt" |
+            ForEach-Object { $_.Trim() } |
+            Where-Object { $_ -and -not $_.StartsWith("#") })
           foreach ($version in $versions) {
             $leo = "brWheel_my/leonardo hex/fw_$version"
             $pro = "brWheel_my/promicro hex/fw_$version"

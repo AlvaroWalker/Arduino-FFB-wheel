@@ -1,0 +1,5 @@
+.tools/
+build/
+.pio/
+__pycache__/
+*.zip

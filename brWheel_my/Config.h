@@ -4,14 +4,18 @@
 
 //------------------------------------- Firmware options -------------------------------------------------
 
+#ifndef USE_CONFIGCDC // milos, guarded so tools/build.py can override with -U/-D flags
 #define USE_CONFIGCDC      // milos, use virtual RS232 serial port for configuring firmware settings
+#endif
 //#define USE_CONFIGHID      // milos, use native USB HID protocol for configuring firmware settings (not implemented fully yet)
 //#define USE_VNH5019				// Pololu dual 24V DC motor drive (partially inplemented)
 //#define USE_SM_RS485				// Granite devices simple motion protocol (not implemented yet)
 //#define USE_LCD					// milos, LCD via i2C (not implemented yet)
 //#define USE_ADS1015       // milos, uncomment for 12bit pedals, when commented out it's 10bit from arduino inputs (can not be used with AVG_INPUTS)
 //#define USE_DSP56ADC16S			// 16 bits Stereo ADC (milos, not implemented fully yet)
+#if !defined(USE_QUADRATURE_ENCODER) && !defined(NO_QUADRATURE_ENCODER) // milos, guarded so tools/build.py can disable it with -DNO_QUADRATURE_ENCODER
 #define USE_QUADRATURE_ENCODER		// milos, optical quadrature encoder (you may comment it out)
+#endif
 //#define USE_TWOFFBAXIS        // milos, uncomment to enable 2nd FFB axis and PWM/DAC output for flight sticks (can't be used with USE_LOAD_CELL and without USE_ANALOGFFBAXIS)
 //#define USE_AS5600          // milos, uncomment to enable magnetic encoder via i2C instead of optical encoder
 //#define USE_TCA9548        // milos, uncomment to enable i2C multiplexer chip for using more than one AS5600 magnetic sensor via i2C (for now only used as y-axis input, must use with AS5600 and TWOFFBAXIS) 
@@ -31,7 +35,9 @@
 //#define USE_MCP4725      // milos, 12bit DAC (0-5V), uncomment to enable output of FFB signal as 2ch DAC voltage output
 //#define USE_ANALOGFFBAXIS // milos, uncomment to enable other than X-axis to be tied with xFFB axis (you can use analog inputs instead of digital encoders
 //#define USE_PROMICRO    // milos, uncomment if you are using Arduino ProMicro board (leave commented for Leonardo or Micro variants)
-#define USE_EEPROM     // milos, uncomment to enable loading/saving settings from EEPROM (if commented out, default settings will be loaded on each powerup, one needs to reconfigure firmware defautls or use GUI configuration after each powerup) 
+#if !defined(USE_EEPROM) && !defined(NO_EEPROM) // milos, guarded so tools/build.py can disable it with -DNO_EEPROM
+#define USE_EEPROM     // milos, uncomment to enable loading/saving settings from EEPROM (if commented out, default settings will be loaded on each powerup, one needs to reconfigure firmware defautls or use GUI configuration after each powerup)
+#endif 
 
 #define CALIBRATE_AT_INIT	0 // milos, was 1
 
